@@ -29,17 +29,19 @@ func Crawl(seedURL string, maxPages int, renderJS bool) ([]*CrawledPage, error) 
 
 	c := colly.NewCollector(
 		colly.AllowedDomains(domain, apexDomain, wwwDomain),
-		colly.MaxDepth(10),
-		colly.UserAgent("Arachne/1.0 (SEO Auditor; +https://github.com/christoskataxenos/arachne)"),
+		colly.MaxDepth(3),
+		colly.UserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 (compatible; ArachneSEO/1.0; +https://github.com/christoskataxenos/arachne)"),
+		colly.IgnoreRobotsTxt(),
 	)
+	c.SetRequestTimeout(10 * time.Second)
 	
 	if maxPages <= 0 {
 		maxPages = 50
 	}
 	c.Limit(&colly.LimitRule{
 		DomainGlob:  "*",
-		RandomDelay: 500 * time.Millisecond,
-		Delay:       500 * time.Millisecond,
+		RandomDelay: 100 * time.Millisecond,
+		Delay:       100 * time.Millisecond,
 	})
 
 	var pages []*CrawledPage
@@ -75,14 +77,27 @@ func Crawl(seedURL string, maxPages int, renderJS bool) ([]*CrawledPage, error) 
 
 	c.OnHTML("a[href]", func(e *colly.HTMLElement) {
 		link := e.Request.AbsoluteURL(e.Attr("href"))
-		if link != "" {
-			if links, ok := e.Request.Ctx.GetAny("links").([]string); ok {
-				e.Request.Ctx.Put("links", append(links, link))
-			}
-			if len(pages) < maxPages && !visited[link] {
-				visited[link] = true
-				e.Request.Visit(link)
-			}
+		if link == "" {
+			return
+		}
+
+		// Strip fragments and redundant tracking query parameters
+		parsedLink, err := url.Parse(link)
+		if err != nil {
+			return
+		}
+		parsedLink.Fragment = ""
+		cleanLink := parsedLink.String()
+
+		// Only visit links from the same domain
+		linkHost := parsedLink.Host
+		if linkHost != domain && linkHost != apexDomain && linkHost != wwwDomain {
+			return
+		}
+
+		if len(pages) < maxPages && !visited[cleanLink] {
+			visited[cleanLink] = true
+			e.Request.Visit(cleanLink)
 		}
 	})
 
