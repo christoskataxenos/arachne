@@ -53,30 +53,59 @@ Arachne (Αράχνη — in Greek mythology, the mortal weaver transformed into
 
 ## Quick Start
 
-### 1. Build & Run
+### Prerequisites
+
+* Go 1.21 or higher installed
+* Node.js 18+ and npm installed
+* Chrome or Chromium (optional, needed only for headless JavaScript rendering)
+* Git installed
+
+---
+
+### Linux and macOS
 
 ```bash
-# Clone the repository
+# 1. Clone the repository
 git clone https://github.com/christoskataxenos/arachne.git
 cd arachne
 
-# Build the embedded dashboard
+# 2. Build the dashboard and compile binary
 cd dashboard && npm install && npm run build && cd ..
-
-# Compile the Go binary
 go build -o arachne ./cmd/
 
-# Launch the server
+# 3. Run the server
 ./arachne --port 8090
 ```
 
-Open `http://localhost:8090` in your browser.
+---
 
-### 2. Docker Deployment
+### Windows (PowerShell / Command Prompt)
+
+```powershell
+# 1. Clone the repository
+git clone https://github.com/christoskataxenos/arachne.git
+cd arachne
+
+# 2. Build the dashboard and compile executable
+cd dashboard
+npm install
+npm run build
+cd ..
+go build -o arachne.exe ./cmd/
+
+# 3. Run the server
+.\arachne.exe --port 8090
+```
+
+---
+
+### Docker Deployment
 
 ```bash
 docker compose up -d
 ```
+
+Open `http://localhost:8090` in your web browser.
 
 ---
 
