@@ -1,19 +1,26 @@
 package crawler
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/go-rod/rod"
-	"github.com/go-rod/rod/lib/proto"
 )
 
 func RenderPage(targetURL string) (string, error) {
-	browser := rod.New().Timeout(30 * time.Second).MustConnect()
-	defer browser.MustClose()
+	var html string
+	err := rod.Try(func() {
+		browser := rod.New().Timeout(30 * time.Second).MustConnect()
+		defer browser.MustClose()
 
-	page := browser.MustPage(targetURL)
-	wait := page.WaitRequestIdle(300*time.Millisecond, []string{"", "*"}, []string{}, []proto.NetworkResourceType{})
-	wait()
+		page := browser.MustPage(targetURL)
+		page.MustWaitLoad().MustWaitStable()
+		html = page.MustHTML()
+	})
 
-	return page.HTML()
+	if err != nil {
+		return "", fmt.Errorf("failed to render page with JS: %w", err)
+	}
+
+	return html, nil
 }
