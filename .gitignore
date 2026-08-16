@@ -26,6 +26,9 @@ dashboard/.svelte-kit/
 .DS_Store
 Thumbs.db
 
+# Dikastis
+.dikastis/
+
 # Environment
 .env
 .env.local
