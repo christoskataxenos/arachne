@@ -43,7 +43,7 @@ func (s *Server) Start(port string) error {
 	mux.HandleFunc("/", s.handleStatic)
 
 	handler := s.corsMiddleware(mux)
-	log.Printf("🕸️ Arachne SEO Auditor running on http://localhost:%s\n", port)
+	log.Printf("Arachne SEO Auditor running on http://localhost:%s\n", port)
 	return http.ListenAndServe(":"+port, handler)
 }
 

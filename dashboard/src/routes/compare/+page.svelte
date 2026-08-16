@@ -44,7 +44,7 @@
 			<input type="url" bind:value={compUrl} placeholder="https://competitor.com" style="width: 100%;" required />
 		</div>
 		<button type="submit" class="btn" style="height: 40px; padding: 0 2rem;" disabled={loading}>
-			{loading ? 'Analyzing...' : '⚔️ Compare'}
+			{loading ? 'Analyzing...' : 'Compare Domains'}
 		</button>
 	</form>
 </div>

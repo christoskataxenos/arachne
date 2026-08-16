@@ -84,7 +84,7 @@
 
 	function exportMarkdown() {
 		if (!auditData) return;
-		let md = `# 🕸️ Arachne SEO Audit Report\n\n`;
+		let md = `# Arachne SEO Audit Report\n\n`;
 		md += `**Domain:** ${auditData.domain}\n`;
 		if (auditData.url) md += `**Target URL:** ${auditData.url}\n`;
 		md += `**SEO Score:** ${auditData.score}/100 (Grade: ${auditData.grade})\n`;
@@ -92,17 +92,17 @@
 		md += `**Audit Date:** ${formatDateTime(auditData.date)}\n\n`;
 
 		md += `## Severity Summary\n\n`;
-		md += `- 🔴 **Critical:** ${auditData.findings.critical}\n`;
-		md += `- 🟠 **High:** ${auditData.findings.high}\n`;
-		md += `- 🟡 **Medium:** ${auditData.findings.medium}\n`;
-		md += `- 🔵 **Low:** ${auditData.findings.low}\n`;
-		md += `- ⚪ **Info:** ${auditData.findings.info}\n\n`;
+		md += `- **Critical:** ${auditData.findings.critical}\n`;
+		md += `- **High:** ${auditData.findings.high}\n`;
+		md += `- **Medium:** ${auditData.findings.medium}\n`;
+		md += `- **Low:** ${auditData.findings.low}\n`;
+		md += `- **Info:** ${auditData.findings.info}\n\n`;
 
 		md += `## Detailed Findings by Category\n\n`;
 		for (const [catName, items] of Object.entries(auditData.categories)) {
 			md += `### ${catName} (${(items as any[]).length} findings)\n\n`;
 			if ((items as any[]).length === 0) {
-				md += `*No issues detected in this category.* 🎉\n\n`;
+				md += `*No issues detected in this category.*\n\n`;
 			} else {
 				for (const item of (items as any[])) {
 					md += `#### [${item.severity.toUpperCase()}] ${item.name}\n`;
@@ -191,7 +191,7 @@
 	function copyAIReport() {
 		if (aiReportContent) {
 			navigator.clipboard.writeText(aiReportContent);
-			alert('📋 Master SEO Report copied to clipboard!');
+			alert('Master SEO Report copied to clipboard');
 		}
 	}
 
@@ -223,7 +223,7 @@
 
 {#if loading}
 	<div style="display: flex; justify-content: center; padding: 4rem;">
-		<span class="spinner" style="font-size: 2rem;">🕸️</span>
+		<span class="spinner" style="font-size: 1.5rem; font-weight: bold; color: var(--accent-primary);">Loading audit...</span>
 	</div>
 {:else if auditData}
 	<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
@@ -232,11 +232,11 @@
 			<p style="color: var(--text-muted);">Scanned on {formatDateTime(auditData.date)}</p>
 		</div>
 		<div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
-			<button class="btn" style="background: linear-gradient(135deg, var(--accent-primary) 0%, #0ea5e9 100%); color: #0a0f1a; font-weight: bold; border: none; box-shadow: 0 4px 14px rgba(0, 212, 170, 0.35);" onclick={generateAIReport}>
-				✨ Generate AI SEO Study
+			<button class="btn" style="background: var(--accent-primary); color: #0a0f1a; font-weight: bold; border: none;" onclick={generateAIReport}>
+				Generate AI SEO Study
 			</button>
-			<button class="btn" style="background: rgba(255,255,255,0.1); color: var(--text-main);" onclick={exportJSON}>💾 Export JSON</button>
-			<button class="btn" style="background: rgba(255,255,255,0.1); color: var(--text-main);" onclick={exportMarkdown}>📄 Export Markdown</button>
+			<button class="btn" style="background: rgba(255,255,255,0.1); color: var(--text-main);" onclick={exportJSON}>Export JSON</button>
+			<button class="btn" style="background: rgba(255,255,255,0.1); color: var(--text-main);" onclick={exportMarkdown}>Export Markdown</button>
 		</div>
 	</div>
 
@@ -252,7 +252,7 @@
 				<div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.25rem;">
 					<h2 style="font-size: 1.75rem; margin: 0;">SEO Health: {auditData.score}/100</h2>
 					<span class="badge" style="background: rgba(255,255,255,0.08); font-size: 0.85rem; padding: 0.25rem 0.6rem;">
-						{auditData.grade === 'A+' || auditData.grade === 'A' ? '🌟 Excellent Ranking Potential' : auditData.grade === 'B+' || auditData.grade === 'B' ? '👍 Good Optimization' : auditData.grade === 'C+' || auditData.grade === 'C' ? '⚠️ Moderate Visibility Issues' : '🚫 Needs Urgent Optimization'}
+						{auditData.grade === 'A+' || auditData.grade === 'A' ? 'Excellent Ranking Potential' : auditData.grade === 'B+' || auditData.grade === 'B' ? 'Good Optimization' : auditData.grade === 'C+' || auditData.grade === 'C' ? 'Moderate Visibility Issues' : 'Needs Urgent Optimization'}
 					</span>
 				</div>
 				<p style="color: var(--text-muted); font-size: 0.95rem; margin: 0;">
@@ -308,7 +308,7 @@
 									<span class="badge {finding.severity}">{finding.severity}</span>
 									<h4 style="font-size: 1.1rem; margin: 0;">{finding.name}</h4>
 								</div>
-								<button class="btn" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;" onclick={() => askMentor(finding)}>🤖 AI Mentor</button>
+								<button class="btn" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;" onclick={() => askMentor(finding)}>AI Mentor</button>
 							</div>
 							<p style="margin-bottom: 0.5rem;">{finding.message}</p>
 							<div style="font-size: 0.9rem; color: var(--text-muted); background: rgba(0,212,170,0.05); padding: 0.5rem; border-left: 3px solid var(--accent-primary); border-radius: 4px; margin-bottom: 0.5rem;">
@@ -322,7 +322,7 @@
 				</div>
 			{:else}
 				<div style="text-align: center; padding: 2rem; color: var(--text-muted);">
-					No findings in this category! 🎉
+					No findings in this category.
 				</div>
 			{/if}
 		</div>
@@ -334,19 +334,16 @@
 			<div style="background: #0d1321; border: 1px solid rgba(0, 212, 170, 0.3); border-radius: 12px; width: 100%; max-width: 900px; max-height: 88vh; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0,0,0,0.8);" onclick={(e) => e.stopPropagation()}>
 				<!-- Modal Header -->
 				<div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; justify-content: space-between; align-items: center;">
-					<div style="display: flex; align-items: center; gap: 0.75rem;">
-						<span style="font-size: 1.5rem;">✨</span>
-						<div>
-							<h3 style="margin: 0; font-size: 1.25rem; color: var(--accent-primary);">AI Master SEO Audit & Strategy Study</h3>
-							<span style="font-size: 0.85rem; color: var(--text-muted);">{auditData.domain} • Executive Deep Dive</span>
-						</div>
+					<div>
+						<h3 style="margin: 0; font-size: 1.25rem; color: var(--accent-primary);">AI Master SEO Audit & Strategy Study</h3>
+						<span style="font-size: 0.85rem; color: var(--text-muted);">{auditData.domain} • Executive Deep Dive</span>
 					</div>
 					<div style="display: flex; gap: 0.5rem; align-items: center;">
 						{#if aiReportContent}
-							<button class="btn" style="padding: 0.35rem 0.75rem; font-size: 0.85rem;" onclick={copyAIReport}>📋 Copy</button>
-							<button class="btn" style="padding: 0.35rem 0.75rem; font-size: 0.85rem; background: var(--accent-primary); color: #0a0f1a; font-weight: 600;" onclick={downloadAIReport}>💾 Download .MD</button>
+							<button class="btn" style="padding: 0.35rem 0.75rem; font-size: 0.85rem;" onclick={copyAIReport}>Copy</button>
+							<button class="btn" style="padding: 0.35rem 0.75rem; font-size: 0.85rem; background: var(--accent-primary); color: #0a0f1a; font-weight: 600;" onclick={downloadAIReport}>Download .MD</button>
 						{/if}
-						<button style="background: transparent; border: none; color: var(--text-muted); font-size: 1.5rem; cursor: pointer; padding: 0 0.5rem;" onclick={() => showAIModal = false}>✕</button>
+						<button style="background: transparent; border: none; color: var(--text-muted); font-size: 1.25rem; cursor: pointer; padding: 0 0.5rem;" onclick={() => showAIModal = false}>✕</button>
 					</div>
 				</div>
 
@@ -354,18 +351,15 @@
 				<div style="padding: 1.5rem; overflow-y: auto; flex: 1; font-size: 0.95rem; line-height: 1.7; color: var(--text-main);">
 					{#if aiGenerating}
 						<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4rem 1rem; gap: 1.5rem; text-align: center;">
-							<div class="spinner" style="font-size: 3rem;">🕸️</div>
-							<div>
-								<h4 style="margin: 0 0 0.5rem 0; font-size: 1.2rem; color: var(--accent-primary);">Analyzing Website Architecture & Formulating Strategic Study...</h4>
-								<p style="color: var(--text-muted); font-size: 0.9rem; max-width: 500px; margin: 0;">Synthesizing {auditData.pages_crawled || 1} crawled page(s), ranking bottlenecks, missing tags and creating a prioritized roadmap.</p>
-							</div>
+							<div style="font-size: 1.2rem; font-weight: bold; color: var(--accent-primary);">Analyzing Website Architecture & Formulating Strategic Study...</div>
+							<p style="color: var(--text-muted); font-size: 0.9rem; max-width: 500px; margin: 0;">Synthesizing {auditData.pages_crawled || 1} crawled page(s), ranking bottlenecks, missing tags and creating a prioritized roadmap.</p>
 						</div>
 					{:else if aiError}
 						<div style="background: rgba(239, 68, 68, 0.1); border: 1px solid var(--color-critical); border-radius: 8px; padding: 1.5rem; color: #fca5a5;">
-							<h4 style="margin: 0 0 0.5rem 0; color: var(--color-critical);">⚠️ AI Generation Failed</h4>
+							<h4 style="margin: 0 0 0.5rem 0; color: var(--color-critical);">AI Generation Failed</h4>
 							<p style="margin: 0 0 1rem 0;">{aiError}</p>
 							<p style="font-size: 0.85rem; margin: 0; color: var(--text-muted);">Make sure your NVIDIA API key is saved in <strong>Settings</strong>.</p>
-							<button class="btn" style="margin-top: 1rem; padding: 0.5rem 1rem;" onclick={generateAIReport}>🔄 Retry Analysis</button>
+							<button class="btn" style="margin-top: 1rem; padding: 0.5rem 1rem;" onclick={generateAIReport}>Retry Analysis</button>
 						</div>
 					{:else if aiReportContent}
 						<div style="white-space: pre-wrap; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: rgba(0,0,0,0.25); padding: 1.5rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.05);">

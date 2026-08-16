@@ -103,9 +103,9 @@
 			<div style="flex: 1;"></div>
 			<button type="submit" class="btn" style="font-size: 1.1rem; padding: 0.75rem 2rem;" disabled={scanning}>
 				{#if scanning}
-					<span class="spinner" style="margin-right: 0.5rem;">⟳</span> Scanning...
+					<span class="spinner" style="margin-right: 0.5rem;"></span> Scanning...
 				{:else}
-					🔍 Start Scan
+					Start Scan
 				{/if}
 			</button>
 		</div>

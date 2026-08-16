@@ -90,7 +90,7 @@
 	<div style="display: flex; align-items: center; gap: 1rem;">
 		<button type="submit" class="btn" style="padding: 0.75rem 2rem; font-size: 1.1rem;">Save Settings</button>
 		{#if saved}
-			<span style="color: var(--accent-primary);">✅ Settings saved successfully!</span>
+			<span style="color: var(--accent-primary);">Settings saved successfully.</span>
 		{/if}
 	</div>
 </form>
