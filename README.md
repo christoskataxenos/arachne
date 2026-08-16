@@ -1,137 +1,119 @@
-# Arachne (Αράχνη) — SEO Auditor & Competitor Intelligence Platform
+# Arachne (Αράχνη) — Deep SEO Auditor & Web Crawler Engine
 
-A self-hosted, open-source SEO audit platform that crawls any website, identifies technical SEO issues, scores findings by impact severity, and provides AI-powered actionable recommendations.
+[![Go Version](https://img.shields.io/badge/Go-1.22+-00ADD8?style=flat&logo=go)](https://golang.org)
+[![SvelteKit](https://img.shields.io/badge/SvelteKit-2.0+-FF3E00?style=flat&logo=svelte)](https://kit.svelte.dev)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Daedalus Ecosystem](https://img.shields.io/badge/Part%20of-Daedalus%20Ecosystem-blue?style=flat&logo=github)](https://github.com/christoskataxenos/daedalus)
+[![GitHub Project](https://img.shields.io/badge/GitHub%20Project-Ecosystem%20Roadmap-orange?style=flat&logo=github)](https://github.com/users/christoskataxenos/projects/3/views/1?layout_template=board)
 
-## Features
+> 🕷️ **Part of the [Daedalus Ecosystem](https://github.com/christoskataxenos/daedalus)**  
+> Arachne functions as an independent, high-performance SEO crawler & auditor, while powering the SEO intelligence layer of the unified **Daedalus Web Intelligence Platform**. Track issues and development milestones on the [**Daedalus Project Board**](https://github.com/users/christoskataxenos/projects/3/views/1?layout_template=board).
 
-- **Full-Site Crawl** — Crawls up to 50 pages per domain (configurable), respects robots.txt
-- **12 Core SEO Checks** — Title tags, meta descriptions, heading hierarchy, image alt text, canonical tags, Open Graph, Twitter Cards, broken links, HTTPS validation, robots.txt, sitemap.xml, and more
-- **JS Rendering** — Optional headless Chrome rendering (via Rod) for JavaScript-heavy sites (React, Next.js, Vue)
-- **SEO Scoring** — Aggregate 0-100 score with letter grades (A+ to F)
-- **Competitor Comparison** — Side-by-side SEO audit of two domains
-- **AI Mentor** — AI-powered explanations for each finding with actionable fix suggestions (Ollama / NVIDIA NGC)
-- **Scan History** — Track SEO health over time with historical audit snapshots
-- **Export** — Download reports as JSON or Markdown
+---
 
-## Quick Start
+**Arachne** (Αράχνη — in Greek mythology, the mortal weaver transformed into the first spider) is a self-hosted, open-source SEO audit and competitor intelligence engine. It crawls modern web properties, identifies on-page and technical SEO deficiencies, scores domain health, and provides actionable AI growth recommendations.
 
-### Prerequisites
+---
 
-- Go 1.21+
-- Node.js 18+ (for building the dashboard)
-- Chrome/Chromium (optional, for JS rendering)
+## 🧭 The Ecosystem Architecture
 
-### Build
+```
+                       ┌────────────────────────────────────────┐
+                       │     DAEDALUS UNIFIED PLATFORM HUB      │
+                       │   github.com/christoskataxenos/daedalus│
+                       └───────────────────┬────────────────────┘
+                                           │
+              ┌────────────────────────────┴────────────────────────────┐
+              ▼                                                         ▼
+┌────────────────────────────────────────┐             ┌────────────────────────────────────────┐
+│      ARACHNE (This Repository)         │             │          DIKASTIS SUBPROJECT           │
+│  Deep Web Crawler, Technical SEO       │             │  Automated Cyber Defense, Security     │
+│  Audits & AI Growth Recommendations    │             │  Scanners & ISO 27001 Compliance       │
+│  github.com/christoskataxenos/arachne  │             │  github.com/christoskataxenos/dikastis │
+└────────────────────────────────────────┘             └────────────────────────────────────────┘
+```
+
+---
+
+## ✨ Key Features
+
+* **Configurable Deep Crawling**: Crawls web domains respecting `robots.txt`, follow rules, and rate limits (powered by Colly v2).
+* **Headless JavaScript Rendering**: Optional headless Chrome rendering via Rod (Chrome DevTools Protocol) for SPA/SSR applications (React, Next.js, Svelte, Vue).
+* **12 Core SEO Checks**:
+  * **On-Page**: Title length & keywords, meta descriptions, single $H1$ hierarchy, image alt text, canonical tags, noindex/nofollow detection.
+  * **Technical**: HTTPS enforcement, redirect chain tracking (>1 hop), `robots.txt` and `sitemap.xml` validation, mobile viewport tags, and response latency.
+  * **Structured Data**: Open Graph validation (`og:*`), Twitter Cards, and JSON-LD schema parsing.
+  * **Link Health**: Internal/external broken link (4xx/5xx) detection and empty anchor flagging.
+* **Objective Health Scoring**: 0–100 aggregate health score with letter grades ($A^+$ to $F$) weighted by severity.
+* **Competitor Comparison**: Side-by-side SEO audit comparing two domains across core metrics.
+* **Streaming AI SEO Mentor**: Live typewriter SSE streaming explanations and fix suggestions using local Ollama or NVIDIA NIM.
+* **Embedded Static Dashboard**: Self-hosted SvelteKit frontend embedded directly into the compiled Go binary.
+
+---
+
+## 🚀 Quick Start
+
+### 1. Build & Run
 
 ```bash
 # Clone the repository
 git clone https://github.com/christoskataxenos/arachne.git
 cd arachne
 
-# Build the dashboard
+# Build the embedded dashboard
 cd dashboard && npm install && npm run build && cd ..
 
-# Build the binary
+# Compile the Go binary
 go build -o arachne ./cmd/
 
-# Run
+# Launch the server
 ./arachne --port 8090
 ```
 
-Open http://localhost:8090 in your browser.
+Open **`http://localhost:8090`** in your browser.
 
-### Docker
+### 2. Docker Deployment
 
 ```bash
 docker compose up -d
 ```
 
-## Architecture
+---
 
-```
-Go Backend (net/http)          SvelteKit Frontend (Static)
-├── Crawler (Colly v2)         ├── Dashboard (Home)
-├── JS Renderer (Rod)          ├── Audit Report
-├── SEO Analyzers              ├── Scan History
-│   ├── On-Page                ├── Competitor Compare
-│   ├── Technical              └── Settings
-│   ├── Structured Data
-│   └── Link Health
-├── Scoring Engine
-├── REST API (port 8090)
-└── SQLite Database
-```
+## 🛠️ Tech Stack
 
-## Tech Stack
+| Layer | Technology | Purpose |
+| :--- | :--- | :--- |
+| **Backend Core** | Go 1.22 (`net/http`) | Concurrency, REST API, crawler orchestrator |
+| **Frontend UI** | SvelteKit 2 + Svelte 5 | Reactive static dashboard |
+| **Database** | SQLite (`modernc.org/sqlite`) | Local embedded persistence |
+| **Crawler Engine** | Colly v2 + goquery | High-speed HTML parsing and link discovery |
+| **Headless Engine**| Rod (Chrome DevTools Protocol) | Full JavaScript DOM execution & screenshot capture |
+| **AI Advisor** | Ollama / NVIDIA NIM API | Streaming remediation guidance |
 
-| Component | Technology |
-|---|---|
-| Backend | Go (net/http) |
-| Frontend | SvelteKit 2 + Svelte 5 (Static Adapter) |
-| Database | SQLite (modernc.org/sqlite, pure Go) |
-| Crawler | Colly v2 + goquery |
-| JS Renderer | Rod (Chrome DevTools Protocol) |
-| AI Integration | Ollama / NVIDIA NGC API |
+---
 
-## API Endpoints
+## 📡 REST API Reference
 
 | Method | Endpoint | Description |
-|---|---|---|
-| `POST` | `/api/v1/scan` | Start a new SEO audit |
-| `GET` | `/api/v1/scan/:id` | Get scan results with findings |
-| `GET` | `/api/v1/scans` | List all past scans |
-| `DELETE` | `/api/v1/scan/:id` | Delete a scan |
-| `GET` | `/api/v1/health` | Health check |
+| :--- | :--- | :--- |
+| `POST` | `/api/v1/scan` | Initiate a new SEO crawl and audit session |
+| `GET` | `/api/v1/scan/:id` | Fetch scan results, findings, and metrics |
+| `GET` | `/api/v1/scans` | List all historical scan snapshots |
+| `DELETE` | `/api/v1/scan/:id` | Remove a historical scan snapshot |
+| `GET` | `/api/v1/health` | Health check endpoint |
 
-## SEO Checks
+---
 
-### On-Page
-- Title tag presence and length (40-60 chars recommended)
-- Meta description presence and length (120-160 chars)
-- Single H1 tag with logical heading hierarchy
-- Image alt text validation
-- Canonical tag presence and validity
-- Meta robots noindex/nofollow detection
+## 🤝 Project Roadmap & Related Repositories
 
-### Technical
-- HTTPS enforcement and mixed content detection
-- Redirect chain detection (>1 hop)
-- robots.txt validation
-- sitemap.xml existence and validity
-- Mobile viewport meta tag
-- Response time monitoring
+* 🌐 **Main Suite**: [Daedalus Hub](https://github.com/christoskataxenos/daedalus)
+* ⚖️ **Sister Subproject**: [Dikastis Security Auditor](https://github.com/christoskataxenos/dikastis)
+* 📋 **Central Roadmap & Kanban**: [Daedalus Ecosystem Board #3](https://github.com/users/christoskataxenos/projects/3/views/1?layout_template=board)
 
-### Structured Data
-- Open Graph tags (og:title, og:description, og:image, og:url)
-- Twitter Cards (twitter:card, twitter:title, twitter:image)
-- JSON-LD presence and syntax validation
+---
 
-### Link Health
-- Internal and external broken links (4xx/5xx)
-- Empty anchor text detection
-- Internal nofollow link flagging
+## 📜 License
 
-## Scoring
-
-| Grade | Score | Description |
-|---|---|---|
-| A+ | 95-100 | Exceptional SEO health |
-| A | 90-94 | Excellent, minor issues only |
-| B+ | 85-89 | Good, some improvements needed |
-| B | 80-84 | Above average |
-| C+ | 75-79 | Average, notable issues |
-| C | 70-74 | Below average |
-| D | 60-69 | Poor, significant issues |
-| F | <60 | Critical SEO problems |
-
-Severity weights: Critical = -15pts, High = -8pts, Medium = -3pts, Low = -1pt
-
-## Naming
-
-**Arachne** (Αράχνη) — In Greek mythology, Arachne was a mortal weaver so skilled that she challenged Athena to a weaving contest. She was transformed into a spider — the first web crawler. The name reflects the tool's purpose: a spider that crawls your website, examining every thread of its SEO fabric.
-
-Part of the Greek mythology-themed DevOps toolkit alongside [Dikastis](https://github.com/christoskataxenos/dikastis) (The Judge — Cyber Defense & Security Auditor).
-
-## License
-
-MIT License. See [LICENSE](LICENSE) for details.
+This project is licensed under the terms of the **[MIT License](LICENSE)**.  
+Copyright (c) 2026 Christos Kataxenos.
