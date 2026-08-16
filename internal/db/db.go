@@ -139,13 +139,17 @@ func (db *DB) UpdateScan(ctx context.Context, scan *Scan) error {
 }
 
 func (db *DB) GetScan(ctx context.Context, id int) (*Scan, error) {
-	query := `SELECT id, url, domain, status, score, grade, pages_crawled, findings_count, critical_count, high_count, medium_count, low_count, info_count, started_at, completed_at, raw_data FROM scans WHERE id = ?`
+	query := `SELECT id, url, domain, status, COALESCE(score, 0), COALESCE(grade, ''), pages_crawled, findings_count, critical_count, high_count, medium_count, low_count, info_count, started_at, completed_at, COALESCE(raw_data, '') FROM scans WHERE id = ?`
 	row := db.QueryRowContext(ctx, query, id)
 
 	var s Scan
-	err := row.Scan(&s.ID, &s.URL, &s.Domain, &s.Status, &s.Score, &s.Grade, &s.PagesCrawled, &s.FindingsCount, &s.CriticalCount, &s.HighCount, &s.MediumCount, &s.LowCount, &s.InfoCount, &s.StartedAt, &s.CompletedAt, &s.RawData)
+	var completedAt sql.NullTime
+	err := row.Scan(&s.ID, &s.URL, &s.Domain, &s.Status, &s.Score, &s.Grade, &s.PagesCrawled, &s.FindingsCount, &s.CriticalCount, &s.HighCount, &s.MediumCount, &s.LowCount, &s.InfoCount, &s.StartedAt, &completedAt, &s.RawData)
 	if err != nil {
 		return nil, err
+	}
+	if completedAt.Valid {
+		s.CompletedAt = &completedAt.Time
 	}
 	return &s, nil
 }
@@ -174,7 +178,7 @@ func (db *DB) SaveFindings(ctx context.Context, findings []Finding) error {
 }
 
 func (db *DB) GetFindingsByScanID(ctx context.Context, scanID int) ([]Finding, error) {
-	query := `SELECT id, scan_id, category, check_id, severity, page_url, element, message, suggestion, created_at FROM findings WHERE scan_id = ?`
+	query := `SELECT id, scan_id, category, check_id, severity, COALESCE(page_url, ''), COALESCE(element, ''), message, COALESCE(suggestion, ''), created_at FROM findings WHERE scan_id = ?`
 	rows, err := db.QueryContext(ctx, query, scanID)
 	if err != nil {
 		return nil, err
@@ -194,7 +198,7 @@ func (db *DB) GetFindingsByScanID(ctx context.Context, scanID int) ([]Finding, e
 }
 
 func (db *DB) GetScans(ctx context.Context) ([]Scan, error) {
-	query := `SELECT id, url, domain, status, score, grade, pages_crawled, findings_count, started_at, completed_at FROM scans ORDER BY started_at DESC`
+	query := `SELECT id, url, domain, status, COALESCE(score, 0), COALESCE(grade, ''), pages_crawled, findings_count, critical_count, high_count, medium_count, low_count, info_count, started_at, completed_at FROM scans ORDER BY started_at DESC`
 	rows, err := db.QueryContext(ctx, query)
 	if err != nil {
 		return nil, err
@@ -204,9 +208,13 @@ func (db *DB) GetScans(ctx context.Context) ([]Scan, error) {
 	var scans []Scan
 	for rows.Next() {
 		var s Scan
-		err := rows.Scan(&s.ID, &s.URL, &s.Domain, &s.Status, &s.Score, &s.Grade, &s.PagesCrawled, &s.FindingsCount, &s.StartedAt, &s.CompletedAt)
+		var completedAt sql.NullTime
+		err := rows.Scan(&s.ID, &s.URL, &s.Domain, &s.Status, &s.Score, &s.Grade, &s.PagesCrawled, &s.FindingsCount, &s.CriticalCount, &s.HighCount, &s.MediumCount, &s.LowCount, &s.InfoCount, &s.StartedAt, &completedAt)
 		if err != nil {
 			return nil, err
+		}
+		if completedAt.Valid {
+			s.CompletedAt = &completedAt.Time
 		}
 		scans = append(scans, s)
 	}
