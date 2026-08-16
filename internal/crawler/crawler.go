@@ -24,9 +24,11 @@ func Crawl(seedURL string, maxPages int, renderJS bool) ([]*CrawledPage, error) 
 		return nil, err
 	}
 	domain := u.Host
+	apexDomain := strings.TrimPrefix(domain, "www.")
+	wwwDomain := "www." + apexDomain
 
 	c := colly.NewCollector(
-		colly.AllowedDomains(domain),
+		colly.AllowedDomains(domain, apexDomain, wwwDomain),
 		colly.MaxDepth(10),
 		colly.UserAgent("Arachne/1.0 (SEO Auditor; +https://github.com/christoskataxenos/arachne)"),
 	)

@@ -14,35 +14,35 @@ type DB struct {
 }
 
 type Scan struct {
-	ID            int
-	URL           string
-	Domain        string
-	Status        string
-	Score         float64
-	Grade         string
-	PagesCrawled  int
-	FindingsCount int
-	CriticalCount int
-	HighCount     int
-	MediumCount   int
-	LowCount      int
-	InfoCount     int
-	StartedAt     time.Time
-	CompletedAt   *time.Time
-	RawData       string
+	ID            int        `json:"id"`
+	URL           string     `json:"url"`
+	Domain        string     `json:"domain"`
+	Status        string     `json:"status"`
+	Score         float64    `json:"score"`
+	Grade         string     `json:"grade"`
+	PagesCrawled  int        `json:"pages_crawled"`
+	FindingsCount int        `json:"findings_count"`
+	CriticalCount int        `json:"critical_count"`
+	HighCount     int        `json:"high_count"`
+	MediumCount   int        `json:"medium_count"`
+	LowCount      int        `json:"low_count"`
+	InfoCount     int        `json:"info_count"`
+	StartedAt     time.Time  `json:"started_at"`
+	CompletedAt   *time.Time `json:"completed_at"`
+	RawData       string     `json:"raw_data"`
 }
 
 type Finding struct {
-	ID         int
-	ScanID     int
-	Category   string
-	CheckID    string
-	Severity   string
-	PageURL    string
-	Element    string
-	Message    string
-	Suggestion string
-	CreatedAt  time.Time
+	ID         int       `json:"id"`
+	ScanID     int       `json:"scan_id"`
+	Category   string    `json:"category"`
+	CheckID    string    `json:"check_id"`
+	Severity   string    `json:"severity"`
+	PageURL    string    `json:"page_url"`
+	Element    string    `json:"element"`
+	Message    string    `json:"message"`
+	Suggestion string    `json:"suggestion"`
+	CreatedAt  time.Time `json:"created_at"`
 }
 
 func Init(dbPath string) (*DB, error) {

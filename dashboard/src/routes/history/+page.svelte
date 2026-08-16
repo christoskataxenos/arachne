@@ -22,10 +22,14 @@
 			});
 	});
 
-	function deleteScan(id: string) {
+	async function deleteScan(id: number | string) {
 		if (confirm('Are you sure you want to delete this scan?')) {
 			scans = scans.filter(s => s.id !== id);
-			// fetch(`/api/v1/scan/${id}`, { method: 'DELETE' });
+			try {
+				await fetch(`/api/v1/scan/${id}`, { method: 'DELETE' });
+			} catch (e) {
+				console.error('Failed to delete scan:', e);
+			}
 		}
 	}
 </script>
@@ -60,22 +64,22 @@
 					<td>
 						<div style="display: flex; align-items: center; gap: 0.5rem;">
 							<div style="width: 40px; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px;">
-								<div style="width: {scan.score}%; height: 100%; background: {scan.score >= 90 ? 'var(--accent-primary)' : scan.score >= 70 ? 'var(--color-medium)' : 'var(--color-critical)'}; border-radius: 2px;"></div>
+								<div style="width: {scan.score || 0}%; height: 100%; background: {(scan.score || 0) >= 90 ? 'var(--accent-primary)' : (scan.score || 0) >= 70 ? 'var(--color-medium)' : 'var(--color-critical)'}; border-radius: 2px;"></div>
 							</div>
-							{scan.score}
+							{Math.round(scan.score || 0)}
 						</div>
 					</td>
-					<td style="font-weight: bold; color: {scan.score >= 90 ? 'var(--accent-primary)' : scan.score >= 70 ? 'var(--color-medium)' : 'var(--color-critical)'};">{scan.grade}</td>
-					<td>{scan.pages}</td>
+					<td style="font-weight: bold; color: {(scan.score || 0) >= 90 ? 'var(--accent-primary)' : (scan.score || 0) >= 70 ? 'var(--color-medium)' : 'var(--color-critical)'};">{scan.grade || '—'}</td>
+					<td>{scan.pages_crawled ?? scan.pages ?? 0}</td>
 					<td>
 						<div style="display: flex; gap: 0.25rem;">
-							<span class="badge critical">{scan.findings.c}</span>
-							<span class="badge high">{scan.findings.h}</span>
-							<span class="badge medium">{scan.findings.m}</span>
-							<span class="badge low">{scan.findings.l}</span>
+							<span class="badge critical">{scan.critical_count ?? scan.findings?.c ?? 0}</span>
+							<span class="badge high">{scan.high_count ?? scan.findings?.h ?? 0}</span>
+							<span class="badge medium">{scan.medium_count ?? scan.findings?.m ?? 0}</span>
+							<span class="badge low">{scan.low_count ?? scan.findings?.l ?? 0}</span>
 						</div>
 					</td>
-					<td style="color: var(--text-muted); font-size: 0.9rem;">{formatDateTime(scan.date)}</td>
+					<td style="color: var(--text-muted); font-size: 0.9rem;">{formatDateTime(scan.completed_at || scan.started_at || scan.date)}</td>
 					<td style="text-align: right;">
 						<button class="btn" style="background: transparent; color: var(--color-critical); padding: 0.25rem 0.5rem;" onclick={(e) => { e.stopPropagation(); deleteScan(scan.id); }}>Delete</button>
 					</td>

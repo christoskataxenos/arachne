@@ -47,19 +47,23 @@
 			});
 			if (!res.ok) throw new Error('Scan failed to start');
 			const data = await res.json();
-			pollScan(data.id);
+			const targetId = data.scan_id || data.id;
+			if (!targetId) throw new Error('No scan ID returned');
+			pollScan(targetId);
 		} catch (e: any) {
 			errorMsg = e.message || 'Error starting scan';
 			scanning = false;
 		}
 	}
 
-	async function pollScan(id: string) {
+	async function pollScan(id: number | string) {
 		try {
 			const res = await fetch(`/api/v1/scan/${id}`);
+			if (!res.ok) throw new Error('Failed to fetch scan status');
 			const data = await res.json();
-			if (data.status === 'running') {
-				setTimeout(() => pollScan(id), 2000);
+			const status = data.scan ? data.scan.status : data.status;
+			if (status === 'running') {
+				setTimeout(() => pollScan(id), 1500);
 			} else {
 				scanning = false;
 				window.location.href = `/audit?id=${id}`;

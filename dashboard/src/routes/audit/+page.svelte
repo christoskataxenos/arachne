@@ -8,37 +8,60 @@
 	let activeTab = $state('On-Page SEO');
 
 	$effect(() => {
-		if (scanId) {
+		if (scanId && scanId !== 'undefined') {
 			fetch(`/api/v1/scan/${scanId}`)
-				.then(r => r.json())
+				.then(r => {
+					if (!r.ok) throw new Error('Scan not found');
+					return r.json();
+				})
 				.then(data => {
-					auditData = data;
+					const scan = data.scan || data;
+					const rawFindings = data.findings || [];
+					
+					const cats: Record<string, any[]> = {
+						'On-Page SEO': [],
+						'Technical SEO': [],
+						'Structured Data': [],
+						'Link Health': []
+					};
+
+					for (const f of rawFindings) {
+						let categoryName = 'On-Page SEO';
+						if (f.category === 'technical') categoryName = 'Technical SEO';
+						else if (f.category === 'structured') categoryName = 'Structured Data';
+						else if (f.category === 'links') categoryName = 'Link Health';
+
+						cats[categoryName].push({
+							severity: f.severity,
+							name: f.check_id.replace(/_/g, ' ').toUpperCase(),
+							message: f.message,
+							suggestion: f.suggestion || 'Review element to comply with SEO best practices.',
+							url: f.page_url
+						});
+					}
+
+					auditData = {
+						domain: scan.domain,
+						score: Math.round(scan.score),
+						grade: scan.grade || 'N/A',
+						date: scan.completed_at || scan.started_at,
+						findings: {
+							critical: scan.critical_count || 0,
+							high: scan.high_count || 0,
+							medium: scan.medium_count || 0,
+							low: scan.low_count || 0,
+							info: scan.info_count || 0
+						},
+						categories: cats
+					};
 					loading = false;
 				})
 				.catch(e => {
 					console.error(e);
-					// Mock data
-					auditData = {
-						domain: 'example.com',
-						score: 82,
-						grade: 'B',
-						date: new Date().toISOString(),
-						findings: {
-							critical: 1, high: 2, medium: 4, low: 5, info: 10
-						},
-						categories: {
-							'On-Page SEO': [
-								{ severity: 'high', name: 'Missing H1', message: 'Page has no H1 tag.', suggestion: 'Add exactly one H1 tag.', url: '/about' }
-							],
-							'Technical SEO': [
-								{ severity: 'critical', name: '404 Error', message: 'Broken link found.', suggestion: 'Update or remove the link.', url: '/contact' }
-							],
-							'Structured Data': [],
-							'Link Health': []
-						}
-					};
 					loading = false;
 				});
+		} else {
+			loading = false;
 		}
 	});
 
