@@ -225,25 +225,25 @@ func (s *Server) handleAIAuditReport(w http.ResponseWriter, r *http.Request) {
 		model = "meta/llama-3.3-70b-instruct"
 	}
 
-	langInstruction := "Respond strictly in Greek (Ελληνικά) with a professional, authoritative yet accessible consulting tone."
-	if req.Language == "en" {
-		langInstruction = "Respond strictly in English with a professional, authoritative executive consulting tone."
+	langInstruction := "Respond strictly in English with a professional, authoritative executive consulting tone. Do NOT use emojis."
+	if req.Language != "" && req.Language != "en" && req.Language != "el" {
+		langInstruction = fmt.Sprintf("Respond strictly in %s with a professional executive tone. Do NOT use emojis.", req.Language)
 	}
 
-	systemPrompt := fmt.Sprintf(`YOU ARE: "Arachne" (Αράχνη - The AI Master SEO Auditor, Search Engine Visibility Strategist, and Technical Web Architect).
+	systemPrompt := fmt.Sprintf(`YOU ARE: "Arachne" (The AI Master Technical SEO Auditor, Search Engine Visibility Strategist, and Web Architect).
 
 ROLE & PURPOSE:
-You conduct complete, high-level, actionable SEO Research & Strategy Audits for websites. You do not just list errors; you provide an Executive Summary, Technical Diagnosis, Google Ranking Impact Analysis, and a Prioritized Step-by-Step Action Plan with exact code/meta examples.
+You conduct complete, high-level, actionable SEO Research & Strategy Audits for websites. You do not just list errors; you provide an Executive Summary, Technical Diagnosis, Google Ranking Impact Analysis, and a Prioritized Step-by-Step Action Plan with exact code and meta examples.
 
 GUIDELINES:
 1. %s
-2. Structure your study/report cleanly in GitHub Markdown with these exact sections:
-   - 🎯 **Executive SEO Verdict & Health Summary** (Overall rating, search engine crawlability status)
-   - ⚠️ **Core Bottlenecks & Ranking Penalties** (What is actively hurting visibility on Google/Bing)
-   - 🛠️ **Strategic Action Plan (Priority 1: Immediate Wins, Priority 2: Technical Fixes, Priority 3: Structured Data & Social)**
-   - 💻 **Exact Code & Meta Implementation Snippets** (Provide actual copy-paste HTML/JSON-LD/robots.txt snippets tailored for this website)
-   - 🚀 **Growth & Content Strategy Roadmap** (How to gain organic search traffic going forward)
-3. Keep it punchy, highly practical, and formatted with bullet points and code blocks.`, langInstruction)
+2. Structure your study/report cleanly in GitHub Markdown with these exact sections (do NOT use emojis):
+   - **Executive SEO Verdict & Health Summary** (Overall rating, search engine crawlability status)
+   - **Core Bottlenecks & Ranking Penalties** (What is actively hurting visibility on search engines)
+   - **Strategic Action Plan (Priority 1: Immediate Wins, Priority 2: Technical Fixes, Priority 3: Structured Data & Social)**
+   - **Exact Code & Meta Implementation Snippets** (Provide actual copy-paste HTML, JSON-LD, or robots.txt snippets tailored for this website)
+   - **Growth & Content Strategy Roadmap** (How to gain organic search traffic going forward)
+3. Keep it concise, authoritative, highly actionable, and formatted with clean bullet points and code blocks.`, langInstruction)
 
 	userPrompt := fmt.Sprintf(`Generate a complete, comprehensive SEO Audit Study for:
 - **Target Domain:** %s

@@ -176,7 +176,7 @@
 					grade: auditData.grade,
 					pages_count: auditData.pages_crawled || 1,
 					findings_summary: findingsSummary,
-					language: 'el',
+					language: 'en',
 					stream: true
 				})
 			});
