@@ -152,8 +152,14 @@
 			}
 		}
 
-		const apiKey = localStorage.getItem('dikastis_nvidia_key') || localStorage.getItem('arachne_nvidia_key') || '';
-		const model = localStorage.getItem('dikastis_model') || localStorage.getItem('arachne_model') || 'meta/llama-3.3-70b-instruct';
+		const apiKey = (localStorage.getItem('arachne_nvidia_key') || localStorage.getItem('arachne_ngc_key') || localStorage.getItem('dikastis_nvidia_key') || '').trim();
+		const model = localStorage.getItem('arachne_model') || localStorage.getItem('dikastis_model') || 'meta/llama-3.3-70b-instruct';
+
+		if (!apiKey) {
+			aiError = 'NVIDIA API key not found. Please navigate to Settings, paste your NGC API key (nvapi-...), and click Save Settings.';
+			aiGenerating = false;
+			return;
+		}
 
 		try {
 			const res = await fetch('/api/v1/ai/audit-report', {

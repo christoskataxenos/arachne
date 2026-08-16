@@ -9,9 +9,9 @@
 	let saved = $state(false);
 
 	$effect(() => {
-		const storedOllama = localStorage.getItem('arachne_ollama_url');
-		const storedNgc = localStorage.getItem('arachne_ngc_key');
-		const storedModel = localStorage.getItem('arachne_model');
+		const storedOllama = localStorage.getItem('arachne_ollama_url') || localStorage.getItem('dikastis_ollama_url');
+		const storedNgc = localStorage.getItem('arachne_nvidia_key') || localStorage.getItem('arachne_ngc_key') || localStorage.getItem('dikastis_nvidia_key');
+		const storedModel = localStorage.getItem('arachne_model') || localStorage.getItem('dikastis_model');
 		const storedPages = localStorage.getItem('arachne_max_pages');
 		const storedJs = localStorage.getItem('arachne_render_js');
 		
@@ -24,8 +24,11 @@
 
 	function saveSettings(e: Event) {
 		e.preventDefault();
-		localStorage.setItem('arachne_ollama_url', ollamaUrl);
-		localStorage.setItem('arachne_ngc_key', ngcApiKey);
+		const cleanKey = ngcApiKey.trim();
+		localStorage.setItem('arachne_ollama_url', ollamaUrl.trim());
+		localStorage.setItem('arachne_nvidia_key', cleanKey);
+		localStorage.setItem('arachne_ngc_key', cleanKey);
+		localStorage.setItem('dikastis_nvidia_key', cleanKey);
 		localStorage.setItem('arachne_model', aiModel);
 		localStorage.setItem('arachne_max_pages', maxPages.toString());
 		localStorage.setItem('arachne_render_js', renderJs.toString());
@@ -60,10 +63,13 @@
 			<div style="margin-bottom: 1rem;">
 				<label style="display: block; margin-bottom: 0.5rem;">AI Model</label>
 				<select bind:value={aiModel} style="width: 100%;">
-					<option value="llama3">Llama 3 (Ollama)</option>
-					<option value="mistral">Mistral (Ollama)</option>
-					<option value="mixtral">Mixtral 8x7b (NVIDIA)</option>
-					<option value="llama3-70b">Llama 3 70B (NVIDIA)</option>
+					<option value="meta/llama-3.3-70b-instruct">Llama 3.3 70B (NVIDIA Recommended)</option>
+					<option value="meta/llama-3.1-70b-instruct">Llama 3.1 70B (NVIDIA)</option>
+					<option value="meta/llama-3.1-8b-instruct">Llama 3.1 8B (NVIDIA Fast)</option>
+					<option value="deepseek-ai/deepseek-r1">DeepSeek R1 (NVIDIA)</option>
+					<option value="mistralai/mistral-large-2-instruct">Mistral Large 2 (NVIDIA)</option>
+					<option value="llama3">Llama 3 (Ollama Local)</option>
+					<option value="mistral">Mistral (Ollama Local)</option>
 				</select>
 			</div>
 		</div>
