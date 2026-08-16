@@ -176,7 +176,8 @@
 					grade: auditData.grade,
 					pages_count: auditData.pages_crawled || 1,
 					findings_summary: findingsSummary,
-					language: 'el'
+					language: 'el',
+					stream: true
 				})
 			});
 
@@ -185,11 +186,43 @@
 				throw new Error(errData || 'Failed to generate AI Audit Study');
 			}
 
-			const data = await res.json();
-			aiReportContent = data.choices?.[0]?.message?.content || 'No report content generated.';
+			aiReportContent = '';
+			aiGenerating = false; // We start showing content right away
+
+			const reader = res.body?.getReader();
+			if (!reader) throw new Error('Response body is not readable');
+
+			const decoder = new TextDecoder('utf-8');
+			let buffer = '';
+
+			while (true) {
+				const { done, value } = await reader.read();
+				if (done) break;
+
+				buffer += decoder.decode(value, { stream: true });
+				const lines = buffer.split('\n');
+				buffer = lines.pop() || '';
+
+				for (const line of lines) {
+					const trimmed = line.trim();
+					if (!trimmed || trimmed.startsWith(':')) continue;
+					if (trimmed === 'data: [DONE]') break;
+
+					if (trimmed.startsWith('data: ')) {
+						try {
+							const json = JSON.parse(trimmed.slice(6));
+							const delta = json.choices?.[0]?.delta?.content || '';
+							if (delta) {
+								aiReportContent += delta;
+							}
+						} catch (err) {
+							// Ignore parse errors on partial chunks
+						}
+					}
+				}
+			}
 		} catch (e: any) {
 			aiError = e.message || 'Error communicating with AI mentor.';
-		} finally {
 			aiGenerating = false;
 		}
 	}
@@ -355,10 +388,13 @@
 
 				<!-- Modal Body -->
 				<div style="padding: 1.5rem; overflow-y: auto; flex: 1; font-size: 0.95rem; line-height: 1.7; color: var(--text-main);">
-					{#if aiGenerating}
+					{#if aiGenerating && (!aiReportContent || aiReportContent.length === 0)}
 						<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4rem 1rem; gap: 1.5rem; text-align: center;">
-							<div style="font-size: 1.2rem; font-weight: bold; color: var(--accent-primary);">Analyzing Website Architecture & Formulating Strategic Study...</div>
-							<p style="color: var(--text-muted); font-size: 0.9rem; max-width: 500px; margin: 0;">Synthesizing {auditData.pages_crawled || 1} crawled page(s), ranking bottlenecks, missing tags and creating a prioritized roadmap.</p>
+							<div class="spinner spinner-lg"></div>
+							<div>
+								<h4 style="margin: 0 0 0.5rem 0; font-size: 1.2rem; color: var(--accent-primary);">Analyzing Website Architecture & Formulating Strategic Study...</h4>
+								<p style="color: var(--text-muted); font-size: 0.9rem; max-width: 500px; margin: 0;">Connecting to AI model, analyzing {auditData.pages_crawled || 1} crawled page(s), ranking bottlenecks, and structuring actionable fixes.</p>
+							</div>
 						</div>
 					{:else if aiError}
 						<div style="background: rgba(239, 68, 68, 0.1); border: 1px solid var(--color-critical); border-radius: 8px; padding: 1.5rem; color: #fca5a5;">
@@ -368,8 +404,8 @@
 							<button class="btn" style="margin-top: 1rem; padding: 0.5rem 1rem;" onclick={generateAIReport}>Retry Analysis</button>
 						</div>
 					{:else if aiReportContent}
-						<div style="white-space: pre-wrap; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: rgba(0,0,0,0.25); padding: 1.5rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.05);">
-{aiReportContent}
+						<div style="white-space: pre-wrap; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: rgba(0,0,0,0.25); padding: 1.5rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.05); position: relative;">
+{aiReportContent}{#if aiGenerating}<span class="spinner" style="width: 12px; height: 12px; vertical-align: middle; margin-left: 6px;"></span>{/if}
 						</div>
 					{/if}
 				</div>

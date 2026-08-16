@@ -188,14 +188,15 @@ func (s *Server) handleFetchAIModels(w http.ResponseWriter, r *http.Request) {
 }
 
 type AIAuditReportRequest struct {
-	Model       string `json:"model"`
-	Domain      string `json:"domain"`
-	URL         string `json:"url"`
-	Score       float64 `json:"score"`
-	Grade       string `json:"grade"`
-	PagesCount  int    `json:"pages_count"`
-	FindingsSummary string `json:"findings_summary"`
-	Language    string `json:"language"`
+	Model           string  `json:"model"`
+	Domain          string  `json:"domain"`
+	URL             string  `json:"url"`
+	Score           float64 `json:"score"`
+	Grade           string  `json:"grade"`
+	PagesCount      int     `json:"pages_count"`
+	FindingsSummary string  `json:"findings_summary"`
+	Language        string  `json:"language"`
+	Stream          bool    `json:"stream"`
 }
 
 func (s *Server) handleAIAuditReport(w http.ResponseWriter, r *http.Request) {
@@ -255,7 +256,9 @@ GUIDELINES:
 
 Please synthesize all these findings into a unified, master SEO Audit Report and Strategic Roadmap.`, req.Domain, req.URL, req.Score, req.Grade, req.PagesCount, req.FindingsSummary)
 
-	// Send to NVIDIA NIM API
+	// Check if streaming requested
+	stream := req.Stream || true // default to stream for zero latency feel
+
 	aiReqBody := map[string]interface{}{
 		"model": model,
 		"messages": []map[string]string{
@@ -264,6 +267,7 @@ Please synthesize all these findings into a unified, master SEO Audit Report and
 		},
 		"temperature": 0.3,
 		"max_tokens":  2500,
+		"stream":      stream,
 	}
 
 	jsonData, _ := json.Marshal(aiReqBody)
@@ -279,13 +283,44 @@ Please synthesize all these findings into a unified, master SEO Audit Report and
 	httpReq.Header.Set("Authorization", apiKey)
 	httpReq.Header.Set("Content-Type", "application/json")
 
-	client := &http.Client{Timeout: 90 * time.Second}
+	client := &http.Client{Timeout: 120 * time.Second}
 	resp, err := client.Do(httpReq)
 	if err != nil {
 		http.Error(w, fmt.Sprintf("Failed to query AI provider: %v", err), http.StatusBadGateway)
 		return
 	}
 	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(resp.StatusCode)
+		w.Write(body)
+		return
+	}
+
+	if stream {
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.Header().Set("Cache-Control", "no-cache")
+		w.Header().Set("Connection", "keep-alive")
+		w.WriteHeader(http.StatusOK)
+
+		flusher, ok := w.(http.Flusher)
+		buf := make([]byte, 1024)
+		for {
+			n, err := resp.Body.Read(buf)
+			if n > 0 {
+				w.Write(buf[:n])
+				if ok {
+					flusher.Flush()
+				}
+			}
+			if err != nil {
+				break
+			}
+		}
+		return
+	}
 
 	body, _ := io.ReadAll(resp.Body)
 	w.Header().Set("Content-Type", "application/json")
