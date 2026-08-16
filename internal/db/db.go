@@ -1,0 +1,219 @@
+package db
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"time"
+
+	_ "modernc.org/sqlite"
+)
+
+type DB struct {
+	*sql.DB
+}
+
+type Scan struct {
+	ID            int
+	URL           string
+	Domain        string
+	Status        string
+	Score         float64
+	Grade         string
+	PagesCrawled  int
+	FindingsCount int
+	CriticalCount int
+	HighCount     int
+	MediumCount   int
+	LowCount      int
+	InfoCount     int
+	StartedAt     time.Time
+	CompletedAt   *time.Time
+	RawData       string
+}
+
+type Finding struct {
+	ID         int
+	ScanID     int
+	Category   string
+	CheckID    string
+	Severity   string
+	PageURL    string
+	Element    string
+	Message    string
+	Suggestion string
+	CreatedAt  time.Time
+}
+
+func Init(dbPath string) (*DB, error) {
+	db, err := sql.Open("sqlite", dbPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := db.Ping(); err != nil {
+		return nil, err
+	}
+
+	schema := `
+	CREATE TABLE IF NOT EXISTS scans (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		url TEXT NOT NULL,
+		domain TEXT NOT NULL,
+		status TEXT NOT NULL DEFAULT 'running',
+		score REAL,
+		grade TEXT,
+		pages_crawled INTEGER DEFAULT 0,
+		findings_count INTEGER DEFAULT 0,
+		critical_count INTEGER DEFAULT 0,
+		high_count INTEGER DEFAULT 0,
+		medium_count INTEGER DEFAULT 0,
+		low_count INTEGER DEFAULT 0,
+		info_count INTEGER DEFAULT 0,
+		started_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+		completed_at DATETIME,
+		raw_data TEXT
+	);
+
+	CREATE TABLE IF NOT EXISTS findings (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		scan_id INTEGER NOT NULL REFERENCES scans(id) ON DELETE CASCADE,
+		category TEXT NOT NULL,
+		check_id TEXT NOT NULL,
+		severity TEXT NOT NULL,
+		page_url TEXT,
+		element TEXT,
+		message TEXT NOT NULL,
+		suggestion TEXT,
+		created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+	);
+
+	CREATE TABLE IF NOT EXISTS comparisons (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		scan_a_id INTEGER NOT NULL REFERENCES scans(id),
+		scan_b_id INTEGER NOT NULL REFERENCES scans(id),
+		diff_data TEXT,
+		created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+	);
+
+	CREATE TABLE IF NOT EXISTS ai_explanations (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		check_id TEXT NOT NULL,
+		severity TEXT NOT NULL,
+		context TEXT,
+		explanation TEXT NOT NULL,
+		created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+	);
+	`
+
+	if _, err := db.Exec(schema); err != nil {
+		return nil, fmt.Errorf("failed to create schema: %w", err)
+	}
+
+	return &DB{db}, nil
+}
+
+func (db *DB) CreateScan(ctx context.Context, url, domain string) (int, error) {
+	query := `INSERT INTO scans (url, domain) VALUES (?, ?)`
+	res, err := db.ExecContext(ctx, query, url, domain)
+	if err != nil {
+		return 0, err
+	}
+	id, err := res.LastInsertId()
+	return int(id), err
+}
+
+func (db *DB) UpdateScan(ctx context.Context, scan *Scan) error {
+	query := `
+	UPDATE scans 
+	SET status=?, score=?, grade=?, pages_crawled=?, findings_count=?, 
+	    critical_count=?, high_count=?, medium_count=?, low_count=?, info_count=?,
+	    completed_at=?, raw_data=?
+	WHERE id=?`
+	_, err := db.ExecContext(ctx, query,
+		scan.Status, scan.Score, scan.Grade, scan.PagesCrawled, scan.FindingsCount,
+		scan.CriticalCount, scan.HighCount, scan.MediumCount, scan.LowCount, scan.InfoCount,
+		scan.CompletedAt, scan.RawData, scan.ID,
+	)
+	return err
+}
+
+func (db *DB) GetScan(ctx context.Context, id int) (*Scan, error) {
+	query := `SELECT id, url, domain, status, score, grade, pages_crawled, findings_count, critical_count, high_count, medium_count, low_count, info_count, started_at, completed_at, raw_data FROM scans WHERE id = ?`
+	row := db.QueryRowContext(ctx, query, id)
+
+	var s Scan
+	err := row.Scan(&s.ID, &s.URL, &s.Domain, &s.Status, &s.Score, &s.Grade, &s.PagesCrawled, &s.FindingsCount, &s.CriticalCount, &s.HighCount, &s.MediumCount, &s.LowCount, &s.InfoCount, &s.StartedAt, &s.CompletedAt, &s.RawData)
+	if err != nil {
+		return nil, err
+	}
+	return &s, nil
+}
+
+func (db *DB) SaveFindings(ctx context.Context, findings []Finding) error {
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	stmt, err := tx.PrepareContext(ctx, `INSERT INTO findings (scan_id, category, check_id, severity, page_url, element, message, suggestion) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+	if err != nil {
+		return err
+	}
+	defer stmt.Close()
+
+	for _, f := range findings {
+		_, err := stmt.ExecContext(ctx, f.ScanID, f.Category, f.CheckID, f.Severity, f.PageURL, f.Element, f.Message, f.Suggestion)
+		if err != nil {
+			return err
+		}
+	}
+
+	return tx.Commit()
+}
+
+func (db *DB) GetFindingsByScanID(ctx context.Context, scanID int) ([]Finding, error) {
+	query := `SELECT id, scan_id, category, check_id, severity, page_url, element, message, suggestion, created_at FROM findings WHERE scan_id = ?`
+	rows, err := db.QueryContext(ctx, query, scanID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var findings []Finding
+	for rows.Next() {
+		var f Finding
+		err := rows.Scan(&f.ID, &f.ScanID, &f.Category, &f.CheckID, &f.Severity, &f.PageURL, &f.Element, &f.Message, &f.Suggestion, &f.CreatedAt)
+		if err != nil {
+			return nil, err
+		}
+		findings = append(findings, f)
+	}
+	return findings, nil
+}
+
+func (db *DB) GetScans(ctx context.Context) ([]Scan, error) {
+	query := `SELECT id, url, domain, status, score, grade, pages_crawled, findings_count, started_at, completed_at FROM scans ORDER BY started_at DESC`
+	rows, err := db.QueryContext(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var scans []Scan
+	for rows.Next() {
+		var s Scan
+		err := rows.Scan(&s.ID, &s.URL, &s.Domain, &s.Status, &s.Score, &s.Grade, &s.PagesCrawled, &s.FindingsCount, &s.StartedAt, &s.CompletedAt)
+		if err != nil {
+			return nil, err
+		}
+		scans = append(scans, s)
+	}
+	return scans, nil
+}
+
+func (db *DB) DeleteScan(ctx context.Context, id int) error {
+	_, err := db.ExecContext(ctx, `DELETE FROM scans WHERE id = ?`, id)
+	return err
+}

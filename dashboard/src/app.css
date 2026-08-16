@@ -1,0 +1,210 @@
+:root {
+	--bg-dark: #0a0f1a;
+	--bg-sidebar: #0d1321;
+	--bg-card: #141b2d;
+	--accent-primary: #00d4aa;
+	--accent-primary-hover: #00e6b8;
+	--accent-secondary: #0ea5e9;
+	--text-main: #e2e8f0;
+	--text-muted: #64748b;
+	--color-critical: #ef4444;
+	--color-high: #f97316;
+	--color-medium: #eab308;
+	--color-low: #3b82f6;
+	--color-info: #6b7280;
+	
+	--font-main: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+}
+
+* {
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0;
+}
+
+body {
+	font-family: var(--font-main);
+	background-color: var(--bg-dark);
+	color: var(--text-main);
+	line-height: 1.5;
+}
+
+a {
+	color: var(--accent-primary);
+	text-decoration: none;
+}
+
+a:hover {
+	text-decoration: underline;
+}
+
+button {
+	font-family: inherit;
+	cursor: pointer;
+}
+
+.btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0.5rem 1rem;
+	background-color: var(--accent-primary);
+	color: var(--bg-dark);
+	border: none;
+	border-radius: 4px;
+	font-weight: 600;
+	transition: background-color 0.2s;
+}
+
+.btn:hover {
+	background-color: var(--accent-primary-hover);
+	text-decoration: none;
+}
+
+.card {
+	background-color: var(--bg-card);
+	border-radius: 8px;
+	padding: 1.5rem;
+	box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+	border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.badge {
+	display: inline-flex;
+	align-items: center;
+	padding: 0.25rem 0.5rem;
+	border-radius: 9999px;
+	font-size: 0.75rem;
+	font-weight: 600;
+	text-transform: uppercase;
+}
+
+.badge.critical { background-color: rgba(239, 68, 68, 0.2); color: var(--color-critical); }
+.badge.high { background-color: rgba(249, 115, 22, 0.2); color: var(--color-high); }
+.badge.medium { background-color: rgba(234, 179, 8, 0.2); color: var(--color-medium); }
+.badge.low { background-color: rgba(59, 130, 246, 0.2); color: var(--color-low); }
+.badge.info { background-color: rgba(107, 114, 128, 0.2); color: var(--color-info); }
+
+input[type="text"], input[type="url"], input[type="number"], input[type="password"], select {
+	background-color: var(--bg-dark);
+	border: 1px solid var(--text-muted);
+	color: var(--text-main);
+	padding: 0.5rem 0.75rem;
+	border-radius: 4px;
+	font-family: inherit;
+}
+
+input:focus, select:focus {
+	outline: none;
+	border-color: var(--accent-primary);
+	box-shadow: 0 0 0 1px var(--accent-primary);
+}
+
+.layout-container {
+	display: flex;
+	min-height: 100vh;
+}
+
+.sidebar {
+	width: 250px;
+	background-color: var(--bg-sidebar);
+	border-right: 1px solid rgba(255,255,255,0.05);
+	padding: 1.5rem 1rem;
+	display: flex;
+	flex-direction: column;
+}
+
+.main-content {
+	flex: 1;
+	padding: 2rem;
+	overflow-y: auto;
+}
+
+.sidebar-logo {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	font-size: 1.5rem;
+	font-weight: 700;
+	color: var(--accent-primary);
+	margin-bottom: 2rem;
+}
+
+.sidebar-logo span {
+	color: var(--text-main);
+}
+.sidebar-logo .subtitle {
+	font-size: 0.8rem;
+	font-weight: 400;
+	color: var(--text-muted);
+}
+
+.nav-links {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.nav-link {
+	padding: 0.75rem 1rem;
+	border-radius: 6px;
+	color: var(--text-main);
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	transition: background-color 0.2s, color 0.2s;
+}
+
+.nav-link:hover {
+	background-color: rgba(255,255,255,0.05);
+	text-decoration: none;
+}
+
+.nav-link.active {
+	background-color: rgba(0, 212, 170, 0.1);
+	color: var(--accent-primary);
+}
+
+table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+th, td {
+	padding: 0.75rem 1rem;
+	text-align: left;
+	border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+th {
+	color: var(--text-muted);
+	font-weight: 600;
+	text-transform: uppercase;
+	font-size: 0.75rem;
+}
+
+tr:hover td {
+	background-color: rgba(255, 255, 255, 0.02);
+}
+
+.spinner {
+	animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+	from { transform: rotate(0deg); }
+	to { transform: rotate(360deg); }
+}
+
+/* Mobile responsive */
+@media (max-width: 768px) {
+	.layout-container {
+		flex-direction: column;
+	}
+	.sidebar {
+		width: 100%;
+		padding: 1rem;
+		border-right: none;
+		border-bottom: 1px solid rgba(255,255,255,0.05);
+	}
+}

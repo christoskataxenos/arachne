@@ -1,0 +1,14 @@
+services:
+  arachne:
+    build: .
+    container_name: arachne
+    ports:
+      - "8090:8090"
+    volumes:
+      - arachne-data:/app/data
+    environment:
+      - ARACHNE_PORT=8090
+    restart: unless-stopped
+
+volumes:
+  arachne-data:
