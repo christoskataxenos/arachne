@@ -1,13 +1,18 @@
 package api
 
 import (
+	"bytes"
 	"embed"
 	"encoding/json"
+	"fmt"
+	"io"
 	"io/fs"
 	"log"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/christoskataxenos/arachne/internal/db"
 	"github.com/christoskataxenos/arachne/internal/scanner"
@@ -31,6 +36,8 @@ func (s *Server) Start(port string) error {
 	mux.HandleFunc("/api/v1/scan", s.handleScan)
 	mux.HandleFunc("/api/v1/scan/", s.handleScanByID)
 	mux.HandleFunc("/api/v1/scans", s.handleListScans)
+	mux.HandleFunc("/api/v1/ai/models", s.handleFetchAIModels)
+	mux.HandleFunc("/api/v1/ai/audit-report", s.handleAIAuditReport)
 
 	// Fallback to static files
 	mux.HandleFunc("/", s.handleStatic)
@@ -144,6 +151,146 @@ func (s *Server) handleListScans(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(scans)
+}
+
+func (s *Server) handleFetchAIModels(w http.ResponseWriter, r *http.Request) {
+	apiKey := r.Header.Get("Authorization")
+	if apiKey == "" {
+		apiKey = os.Getenv("NVIDIA_API_KEY")
+	}
+	if apiKey == "" {
+		http.Error(w, "NVIDIA API Key required in Authorization header", http.StatusUnauthorized)
+		return
+	}
+
+	req, err := http.NewRequestWithContext(r.Context(), "GET", "https://integrate.api.nvidia.com/v1/models", nil)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	if !strings.HasPrefix(apiKey, "Bearer ") {
+		apiKey = "Bearer " + apiKey
+	}
+	req.Header.Set("Authorization", apiKey)
+
+	client := &http.Client{Timeout: 10 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		http.Error(w, fmt.Sprintf("Failed to reach NVIDIA API: %v", err), http.StatusBadGateway)
+		return
+	}
+	defer resp.Body.Close()
+
+	body, _ := io.ReadAll(resp.Body)
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(resp.StatusCode)
+	w.Write(body)
+}
+
+type AIAuditReportRequest struct {
+	Model       string `json:"model"`
+	Domain      string `json:"domain"`
+	URL         string `json:"url"`
+	Score       float64 `json:"score"`
+	Grade       string `json:"grade"`
+	PagesCount  int    `json:"pages_count"`
+	FindingsSummary string `json:"findings_summary"`
+	Language    string `json:"language"`
+}
+
+func (s *Server) handleAIAuditReport(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req AIAuditReportRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Invalid JSON body", http.StatusBadRequest)
+		return
+	}
+
+	apiKey := r.Header.Get("Authorization")
+	if apiKey == "" {
+		apiKey = os.Getenv("NVIDIA_API_KEY")
+	}
+	if apiKey == "" {
+		http.Error(w, "API Key missing. Please provide your NVIDIA API Key in Settings.", http.StatusUnauthorized)
+		return
+	}
+
+	model := req.Model
+	if model == "" {
+		model = "meta/llama-3.3-70b-instruct"
+	}
+
+	langInstruction := "Respond strictly in Greek (Ελληνικά) with a professional, authoritative yet accessible consulting tone."
+	if req.Language == "en" {
+		langInstruction = "Respond strictly in English with a professional, authoritative executive consulting tone."
+	}
+
+	systemPrompt := fmt.Sprintf(`YOU ARE: "Arachne" (Αράχνη - The AI Master SEO Auditor, Search Engine Visibility Strategist, and Technical Web Architect).
+
+ROLE & PURPOSE:
+You conduct complete, high-level, actionable SEO Research & Strategy Audits for websites. You do not just list errors; you provide an Executive Summary, Technical Diagnosis, Google Ranking Impact Analysis, and a Prioritized Step-by-Step Action Plan with exact code/meta examples.
+
+GUIDELINES:
+1. %s
+2. Structure your study/report cleanly in GitHub Markdown with these exact sections:
+   - 🎯 **Executive SEO Verdict & Health Summary** (Overall rating, search engine crawlability status)
+   - ⚠️ **Core Bottlenecks & Ranking Penalties** (What is actively hurting visibility on Google/Bing)
+   - 🛠️ **Strategic Action Plan (Priority 1: Immediate Wins, Priority 2: Technical Fixes, Priority 3: Structured Data & Social)**
+   - 💻 **Exact Code & Meta Implementation Snippets** (Provide actual copy-paste HTML/JSON-LD/robots.txt snippets tailored for this website)
+   - 🚀 **Growth & Content Strategy Roadmap** (How to gain organic search traffic going forward)
+3. Keep it punchy, highly practical, and formatted with bullet points and code blocks.`, langInstruction)
+
+	userPrompt := fmt.Sprintf(`Generate a complete, comprehensive SEO Audit Study for:
+- **Target Domain:** %s
+- **Target URL:** %s
+- **Audited SEO Health Score:** %.1f/100 (Grade: %s)
+- **Pages Audited in Crawl:** %d
+
+### Summary of Detected Issues & Violations:
+%s
+
+Please synthesize all these findings into a unified, master SEO Audit Report and Strategic Roadmap.`, req.Domain, req.URL, req.Score, req.Grade, req.PagesCount, req.FindingsSummary)
+
+	// Send to NVIDIA NIM API
+	aiReqBody := map[string]interface{}{
+		"model": model,
+		"messages": []map[string]string{
+			{"role": "system", "content": systemPrompt},
+			{"role": "user", "content": userPrompt},
+		},
+		"temperature": 0.3,
+		"max_tokens":  2500,
+	}
+
+	jsonData, _ := json.Marshal(aiReqBody)
+	httpReq, err := http.NewRequestWithContext(r.Context(), "POST", "https://integrate.api.nvidia.com/v1/chat/completions", bytes.NewReader(jsonData))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	if !strings.HasPrefix(apiKey, "Bearer ") {
+		apiKey = "Bearer " + apiKey
+	}
+	httpReq.Header.Set("Authorization", apiKey)
+	httpReq.Header.Set("Content-Type", "application/json")
+
+	client := &http.Client{Timeout: 90 * time.Second}
+	resp, err := client.Do(httpReq)
+	if err != nil {
+		http.Error(w, fmt.Sprintf("Failed to query AI provider: %v", err), http.StatusBadGateway)
+		return
+	}
+	defer resp.Body.Close()
+
+	body, _ := io.ReadAll(resp.Body)
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(resp.StatusCode)
+	w.Write(body)
 }
 
 func (s *Server) handleStatic(w http.ResponseWriter, r *http.Request) {

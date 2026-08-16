@@ -125,6 +125,87 @@
 		URL.revokeObjectURL(url);
 	}
 
+	// AI Master SEO Report State
+	let aiGenerating = $state(false);
+	let aiReportContent = $state<string | null>(null);
+	let aiError = $state<string | null>(null);
+	let showAIModal = $state(false);
+
+	async function generateAIReport() {
+		if (!auditData) return;
+		showAIModal = true;
+		aiGenerating = true;
+		aiError = null;
+
+		// Build a summarized context of findings
+		let findingsSummary = '';
+		for (const [cat, items] of Object.entries(auditData.categories)) {
+			const list = items as any[];
+			if (list.length > 0) {
+				findingsSummary += `\n- Category ${cat} (${list.length} issues):\n`;
+				for (const item of list.slice(0, 10)) {
+					findingsSummary += `  * [${item.severity.toUpperCase()}] ${item.name}: ${item.message} (URL: ${item.url || 'N/A'})\n`;
+				}
+				if (list.length > 10) {
+					findingsSummary += `  * ... and ${list.length - 10} more issues in this category\n`;
+				}
+			}
+		}
+
+		const apiKey = localStorage.getItem('dikastis_nvidia_key') || localStorage.getItem('arachne_nvidia_key') || '';
+		const model = localStorage.getItem('dikastis_model') || localStorage.getItem('arachne_model') || 'meta/llama-3.3-70b-instruct';
+
+		try {
+			const res = await fetch('/api/v1/ai/audit-report', {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+					'Authorization': apiKey
+				},
+				body: JSON.stringify({
+					model,
+					domain: auditData.domain,
+					url: auditData.url,
+					score: auditData.score,
+					grade: auditData.grade,
+					pages_count: auditData.pages_crawled || 1,
+					findings_summary: findingsSummary,
+					language: 'el'
+				})
+			});
+
+			if (!res.ok) {
+				const errData = await res.text();
+				throw new Error(errData || 'Failed to generate AI Audit Study');
+			}
+
+			const data = await res.json();
+			aiReportContent = data.choices?.[0]?.message?.content || 'No report content generated.';
+		} catch (e: any) {
+			aiError = e.message || 'Error communicating with AI mentor.';
+		} finally {
+			aiGenerating = false;
+		}
+	}
+
+	function copyAIReport() {
+		if (aiReportContent) {
+			navigator.clipboard.writeText(aiReportContent);
+			alert('📋 Master SEO Report copied to clipboard!');
+		}
+	}
+
+	function downloadAIReport() {
+		if (!aiReportContent || !auditData) return;
+		const blob = new Blob([aiReportContent], { type: 'text/markdown' });
+		const url = URL.createObjectURL(blob);
+		const a = document.createElement('a');
+		a.href = url;
+		a.download = `arachne-ai-study-${auditData.domain}-${Date.now()}.md`;
+		a.click();
+		URL.revokeObjectURL(url);
+	}
+
 	async function askMentor(finding: any) {
 		alert(`Requesting AI explanation for: ${finding.name}`);
 	}
@@ -145,12 +226,15 @@
 		<span class="spinner" style="font-size: 2rem;">🕸️</span>
 	</div>
 {:else if auditData}
-	<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+	<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
 		<div>
 			<h1 style="font-size: 2rem; margin-bottom: 0.5rem;">{auditData.domain}</h1>
 			<p style="color: var(--text-muted);">Scanned on {formatDateTime(auditData.date)}</p>
 		</div>
-		<div style="display: flex; gap: 1rem;">
+		<div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+			<button class="btn" style="background: linear-gradient(135deg, var(--accent-primary) 0%, #0ea5e9 100%); color: #0a0f1a; font-weight: bold; border: none; box-shadow: 0 4px 14px rgba(0, 212, 170, 0.35);" onclick={generateAIReport}>
+				✨ Generate AI SEO Study
+			</button>
 			<button class="btn" style="background: rgba(255,255,255,0.1); color: var(--text-main);" onclick={exportJSON}>💾 Export JSON</button>
 			<button class="btn" style="background: rgba(255,255,255,0.1); color: var(--text-main);" onclick={exportMarkdown}>📄 Export Markdown</button>
 		</div>
@@ -243,6 +327,55 @@
 			{/if}
 		</div>
 	</div>
+
+	<!-- AI MASTER SEO STUDY MODAL -->
+	{#if showAIModal}
+		<div style="position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 1.5rem;" onclick={() => showAIModal = false}>
+			<div style="background: #0d1321; border: 1px solid rgba(0, 212, 170, 0.3); border-radius: 12px; width: 100%; max-width: 900px; max-height: 88vh; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0,0,0,0.8);" onclick={(e) => e.stopPropagation()}>
+				<!-- Modal Header -->
+				<div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; justify-content: space-between; align-items: center;">
+					<div style="display: flex; align-items: center; gap: 0.75rem;">
+						<span style="font-size: 1.5rem;">✨</span>
+						<div>
+							<h3 style="margin: 0; font-size: 1.25rem; color: var(--accent-primary);">AI Master SEO Audit & Strategy Study</h3>
+							<span style="font-size: 0.85rem; color: var(--text-muted);">{auditData.domain} • Executive Deep Dive</span>
+						</div>
+					</div>
+					<div style="display: flex; gap: 0.5rem; align-items: center;">
+						{#if aiReportContent}
+							<button class="btn" style="padding: 0.35rem 0.75rem; font-size: 0.85rem;" onclick={copyAIReport}>📋 Copy</button>
+							<button class="btn" style="padding: 0.35rem 0.75rem; font-size: 0.85rem; background: var(--accent-primary); color: #0a0f1a; font-weight: 600;" onclick={downloadAIReport}>💾 Download .MD</button>
+						{/if}
+						<button style="background: transparent; border: none; color: var(--text-muted); font-size: 1.5rem; cursor: pointer; padding: 0 0.5rem;" onclick={() => showAIModal = false}>✕</button>
+					</div>
+				</div>
+
+				<!-- Modal Body -->
+				<div style="padding: 1.5rem; overflow-y: auto; flex: 1; font-size: 0.95rem; line-height: 1.7; color: var(--text-main);">
+					{#if aiGenerating}
+						<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4rem 1rem; gap: 1.5rem; text-align: center;">
+							<div class="spinner" style="font-size: 3rem;">🕸️</div>
+							<div>
+								<h4 style="margin: 0 0 0.5rem 0; font-size: 1.2rem; color: var(--accent-primary);">Analyzing Website Architecture & Formulating Strategic Study...</h4>
+								<p style="color: var(--text-muted); font-size: 0.9rem; max-width: 500px; margin: 0;">Synthesizing {auditData.pages_crawled || 1} crawled page(s), ranking bottlenecks, missing tags and creating a prioritized roadmap.</p>
+							</div>
+						</div>
+					{:else if aiError}
+						<div style="background: rgba(239, 68, 68, 0.1); border: 1px solid var(--color-critical); border-radius: 8px; padding: 1.5rem; color: #fca5a5;">
+							<h4 style="margin: 0 0 0.5rem 0; color: var(--color-critical);">⚠️ AI Generation Failed</h4>
+							<p style="margin: 0 0 1rem 0;">{aiError}</p>
+							<p style="font-size: 0.85rem; margin: 0; color: var(--text-muted);">Make sure your NVIDIA API key is saved in <strong>Settings</strong>.</p>
+							<button class="btn" style="margin-top: 1rem; padding: 0.5rem 1rem;" onclick={generateAIReport}>🔄 Retry Analysis</button>
+						</div>
+					{:else if aiReportContent}
+						<div style="white-space: pre-wrap; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: rgba(0,0,0,0.25); padding: 1.5rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.05);">
+{aiReportContent}
+						</div>
+					{/if}
+				</div>
+			</div>
+		</div>
+	{/if}
 {:else}
 	<div style="text-align: center; padding: 4rem;">
 		No scan ID provided or scan not found.
