@@ -156,16 +156,25 @@
 		</div>
 	</div>
 
-	<div class="card" style="margin-bottom: 2rem; display: flex; align-items: center; gap: 2rem;">
-		<!-- Score Gauge -->
-		<div style="position: relative; width: 120px; height: 120px; border-radius: 50%; background: conic-gradient(var(--accent-primary) {auditData.score}%, rgba(255,255,255,0.1) 0); display: flex; align-items: center; justify-content: center;">
-			<div style="position: absolute; width: 100px; height: 100px; background: var(--bg-card); border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-direction: column;">
-				<span style="font-size: 2rem; font-weight: bold;">{auditData.grade}</span>
+	<div class="card" style="margin-bottom: 2rem; display: flex; align-items: center; justify-content: space-between; gap: 2rem; flex-wrap: wrap;">
+		<div style="display: flex; align-items: center; gap: 2rem;">
+			<!-- Score Gauge -->
+			<div style="position: relative; width: 120px; height: 120px; border-radius: 50%; background: conic-gradient({auditData.score >= 85 ? 'var(--accent-primary)' : auditData.score >= 70 ? 'var(--color-medium)' : 'var(--color-critical)'} {auditData.score}%, rgba(255,255,255,0.1) 0); display: flex; align-items: center; justify-content: center;">
+				<div style="position: absolute; width: 100px; height: 100px; background: var(--bg-card); border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-direction: column;">
+					<span style="font-size: 2.2rem; font-weight: bold; color: {auditData.score >= 85 ? 'var(--accent-primary)' : auditData.score >= 70 ? 'var(--color-medium)' : 'var(--color-critical)'};">{auditData.grade}</span>
+				</div>
 			</div>
-		</div>
-		<div>
-			<h2 style="font-size: 1.5rem; margin-bottom: 0.5rem;">SEO Score: {auditData.score}/100</h2>
-			<p style="color: var(--text-muted);">Overall health and optimization status.</p>
+			<div>
+				<div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.25rem;">
+					<h2 style="font-size: 1.75rem; margin: 0;">SEO Health: {auditData.score}/100</h2>
+					<span class="badge" style="background: rgba(255,255,255,0.08); font-size: 0.85rem; padding: 0.25rem 0.6rem;">
+						{auditData.grade === 'A+' || auditData.grade === 'A' ? '🌟 Excellent Ranking Potential' : auditData.grade === 'B+' || auditData.grade === 'B' ? '👍 Good Optimization' : auditData.grade === 'C+' || auditData.grade === 'C' ? '⚠️ Moderate Visibility Issues' : '🚫 Needs Urgent Optimization'}
+					</span>
+				</div>
+				<p style="color: var(--text-muted); font-size: 0.95rem; margin: 0;">
+					Crawl audited <strong>{auditData.pages_crawled || 1}</strong> page(s). Normalized health index based on search engine crawlability and on-page ranking factors.
+				</p>
+			</div>
 		</div>
 	</div>
 

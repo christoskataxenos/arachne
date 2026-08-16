@@ -85,7 +85,7 @@ func (s *Scanner) executeScan(scanID int, targetURL string, maxPages int, render
 	for _, f := range allFindings {
 		analyzerFindings = append(analyzerFindings, analyzer.Finding{Severity: f.Severity})
 	}
-	score, grade := analyzer.CalculateScore(analyzerFindings)
+	score, grade := analyzer.CalculateScore(analyzerFindings, len(pages))
 
 	now := time.Now()
 	scan := &db.Scan{
