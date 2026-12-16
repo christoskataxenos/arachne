@@ -119,7 +119,11 @@ func (s *Server) handleScanByID(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Scan not found", http.StatusNotFound)
 			return
 		}
-		findings, _ := s.db.GetFindingsByScanID(r.Context(), id)
+		findings, readErr := s.db.GetFindingsByScanID(r.Context(), id)
+		if readErr != nil {
+			http.Error(w, "Cannot read findings", http.StatusInternalServerError)
+			return
+		}
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"scan":     scan,
