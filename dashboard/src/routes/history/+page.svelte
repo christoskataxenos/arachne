@@ -1,24 +1,21 @@
 <script lang="ts">
 	import { formatDateTime } from '$lib';
 	
+	let loadError = $state(false);
 	let scans = $state<any[]>([]);
 	let filteredScans = $derived(scans.filter(s => s.domain.toLowerCase().includes(search.toLowerCase())));
 	let search = $state('');
 
 	$effect(() => {
 		fetch('/api/v1/scans')
-			.then(r => r.json())
+			.then(r => { if (!r.ok) throw new Error('History unavailable'); return r.json(); })
 			.then(data => {
 				scans = Array.isArray(data) ? data : [];
 			})
 			.catch(e => {
 				console.error(e);
-				// Mock data
-				scans = [
-					{ id: '1', domain: 'example.com', score: 85, grade: 'B', pages: 42, findings: { c: 0, h: 2, m: 5, l: 10 }, date: new Date().toISOString() },
-					{ id: '2', domain: 'test.org', score: 92, grade: 'A', pages: 15, findings: { c: 0, h: 0, m: 2, l: 5 }, date: new Date(Date.now() - 86400000).toISOString() },
-					{ id: '3', domain: 'bad-site.net', score: 45, grade: 'F', pages: 120, findings: { c: 5, h: 12, m: 25, l: 40 }, date: new Date(Date.now() - 86400000 * 2).toISOString() }
-				];
+			scans = [];
+			loadError = true;
 			});
 	});
 
@@ -87,7 +84,7 @@
 			{/each}
 			{#if filteredScans.length === 0}
 				<tr>
-					<td colspan="7" style="text-align: center; padding: 2rem; color: var(--text-muted);">No scans found.</td>
+					<td colspan="7" style="text-align: center; padding: 2rem; color: var(--text-muted);">{loadError ? 'Could not load history.' : 'No scans found.'}</td>
 				</tr>
 			{/if}
 		</tbody>

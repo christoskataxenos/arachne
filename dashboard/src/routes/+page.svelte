@@ -13,23 +13,20 @@
 	$effect(() => {
 		// Fetch recent scans on mount
 		fetch('/api/v1/scans')
-			.then(r => r.json())
+			.then(r => { if (!r.ok) throw new Error('History unavailable'); return r.json(); })
 			.then(data => {
 				if (Array.isArray(data)) {
 					recentScans = data.slice(0, 5);
 					stats.total = data.length;
 					const scores = data.map(d => d.score || 0);
 					stats.avgScore = scores.length ? Math.round(scores.reduce((a,b) => a+b, 0) / scores.length) : 0;
-					stats.commonIssue = 'Missing H1'; // Mock for now until API provides it
+
 				}
 			})
 			.catch(e => {
 				console.error('Failed to fetch scans', e);
-				// Mock data for display
-				recentScans = [
-					{ id: '1', domain: 'example.com', score: 85, grade: 'B', date: new Date().toISOString(), findings: { critical: 0, high: 2, medium: 5, low: 10, info: 3 } }
-				];
-				stats = { total: 1, avgScore: 85, commonIssue: 'Missing meta description' };
+			recentScans = [];
+			errorMsg = 'Could not load recent scans.';
 			});
 	});
 
@@ -62,6 +59,7 @@
 			if (!res.ok) throw new Error('Failed to fetch scan status');
 			const data = await res.json();
 			const status = data.scan ? data.scan.status : data.status;
+			if (status !== 'completed' && status !== 'running') throw new Error('Scan incomplete');
 			if (status === 'running') {
 				setTimeout(() => pollScan(id), 1500);
 			} else {
@@ -69,6 +67,7 @@
 				window.location.href = `/audit?id=${id}`;
 			}
 		} catch (e) {
+			errorMsg = 'Scan incomplete. Check history.';
 			console.error(e);
 			scanning = false;
 		}
