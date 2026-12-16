@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { dismiss } from '$lib/interaction';
 	import { page } from '$app/stores';
 	import { formatDateTime } from '$lib';
 	
@@ -369,8 +370,8 @@
 
 	<!-- AI MASTER SEO STUDY MODAL -->
 	{#if showAIModal}
-		<div style="position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 1.5rem;" onclick={() => showAIModal = false}>
-			<div style="background: #0d1321; border: 1px solid rgba(0, 212, 170, 0.3); border-radius: 12px; width: 100%; max-width: 900px; max-height: 88vh; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0,0,0,0.8);" onclick={(e) => e.stopPropagation()}>
+		<div style="position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 1.5rem;" use:dismiss={() => showAIModal = false}>
+			<div style="background: #0d1321; border: 1px solid rgba(0, 212, 170, 0.3); border-radius: 12px; width: 100%; max-width: 900px; max-height: 88vh; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0,0,0,0.8);">
 				<!-- Modal Header -->
 				<div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; justify-content: space-between; align-items: center;">
 					<div>
