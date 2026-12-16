@@ -6,7 +6,7 @@
     "dev": "vite dev",
     "build": "vite build",
     "preview": "vite preview",
-    "check": "svelte-kit sync && npm exec --yes --package=svelte-check@4.6.0 -- svelte-check --tsconfig ./tsconfig.json"
+    "check": "svelte-kit sync && npm exec --yes --package=svelte-check@4.6.0 --package=typescript@5.9.3 --package=svelte@5.56.1 -- svelte-check --tsconfig ./tsconfig.json"
   },
   "devDependencies": {
     "@sveltejs/adapter-static": "^3.0.8",

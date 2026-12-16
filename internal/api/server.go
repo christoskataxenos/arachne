@@ -8,6 +8,7 @@ import (
 	"io"
 	"io/fs"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"strconv"
@@ -29,6 +30,17 @@ func NewServer(database *db.DB, s *scanner.Scanner, dashFS embed.FS) *Server {
 }
 
 func (s *Server) Start(port string) error {
+	listener, err := net.Listen("tcp", ":"+port)
+	if err != nil {
+		return err
+	}
+	defer listener.Close()
+
+	// A crawl belongs to this server process. Use one server per database.
+	if _, err := s.db.Exec("UPDATE scans SET status='interrupted', completed_at=CURRENT_TIMESTAMP WHERE status='running'"); err != nil {
+		return err
+	}
+
 	mux := http.NewServeMux()
 
 	// API routes
@@ -44,7 +56,7 @@ func (s *Server) Start(port string) error {
 
 	handler := s.corsMiddleware(mux)
 	log.Printf("Arachne SEO Auditor running on http://localhost:%s\n", port)
-	return http.ListenAndServe(":"+port, handler)
+	return http.Serve(listener, handler)
 }
 
 func (s *Server) corsMiddleware(next http.Handler) http.Handler {
